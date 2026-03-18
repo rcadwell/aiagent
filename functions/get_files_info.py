@@ -1,0 +1,30 @@
+import os
+
+def get_files_info(working_directory, directory="."):
+    try:
+        # 1. Validation Logic
+        working_dir_abs = os.path.abspath(working_directory)
+        target_dir = os.path.normpath(os.path.join(working_dir_abs, directory))
+        
+        if not (os.path.commonpath([working_dir_abs, target_dir]) == working_dir_abs):
+            return f'Error: Cannot list "{directory}" as it is outside the permitted working directory'
+
+        if not os.path.isdir(target_dir):
+            return f'Error: "{directory}" is not a directory'
+
+        # 2. Directory Listing Logic
+        output_lines = []
+        for item in sorted(os.listdir(target_dir)):
+            item_path = os.path.join(target_dir, item)
+            
+            file_size = os.path.getsize(item_path)
+            is_dir = os.path.isdir(item_path)
+            
+            line = f"- {item}: file_size={file_size} bytes, is_dir={is_dir}"
+            output_lines.append(line)
+
+        return "\n".join(output_lines)
+
+    except Exception as e:
+        # 3. Catch all other errors and prefix them with 'Error:'
+        return f"Error: {e}"
