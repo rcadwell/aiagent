@@ -3,11 +3,10 @@ import argparse
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
-from tools import available_functions
+from call_function import available_functions, call_function
 
 # Local Imports
 from prompts import system_prompt
-from tools import available_functions  # Change this to import the grouped tools list
 
 load_dotenv()
 api_key = os.environ.get("GEMINI_API_KEY")
@@ -27,7 +26,7 @@ def main():
 
     # Fixed: Indentation, comma, and using the 'tools' variable
     response = client.models.generate_content(
-        model="gemini-flash-latest", # Or your working model string
+        model="gemini-2.0-flash", # Or your working model string
         contents=messages,
         config=types.GenerateContentConfig(
             tools=available_functions,
@@ -37,9 +36,20 @@ def main():
     )
     # 2. Check for and handle function calls
     if response.function_calls:
+        function_response = []
         for function_call in response.function_calls:
+            result = call_function(function_call, args.verbose)
+            if not result.parts:
+                raise RuntimeError(f"No parts in response for {function_call.name}")
+            if not result.parts[0].function_response:
+                raise RuntimeError(f"No function response for {function_call.name}")
+            if not result.parts[0].function_response.response:
+                raise RuntimeError(f"Empty response for {function_call.name}")
+            if args.verbose:
+                print(f"-> {result.parts[0].function_response.response}")
+            function_response.append(result.parts[0])
             # The .args property is a dictionary of the arguments the AI wants to use
-            print(f"Calling function: {function_call.name}({function_call.args})")
+            
 
     elif response.text:
         print(response.text)
